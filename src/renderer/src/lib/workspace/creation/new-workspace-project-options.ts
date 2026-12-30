@@ -15,6 +15,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
+import { buildProjectIconRepos } from '#shared/sidebar-list/sections/project-icon-repo'
 import {
   buildProjectGroupingIndex,
   isCheckoutScopedProjectSetup
@@ -42,6 +43,7 @@ export type NewWorkspaceProjectOption =
       displayName: string
       badgeColor: string
       repo?: Repo
+      iconRepo?: Repo
       detail: string
       checkout?: NewWorkspaceProjectCheckout
     }
@@ -122,6 +124,7 @@ export function buildNewWorkspaceProjectOptions(
   })
   const readySetupCountsByProjectId = new Map<string, number>()
   const representativeRepoByProjectId = new Map<string, Repo>()
+  const projectIdByRepo = new Map<Repo, string>()
   const setupDirectoriesByProjectId = new Map<string, ProjectSetupDirectory[]>()
   const checkoutSetups: ProjectHostSetup[] = []
 
@@ -149,11 +152,15 @@ export function buildNewWorkspaceProjectOptions(
     if (!existingRepresentative || setup.hostId === LOCAL_EXECUTION_HOST_ID) {
       representativeRepoByProjectId.set(setup.projectId, eligibleRepo)
     }
+    projectIdByRepo.set(eligibleRepo, setup.projectId)
     const directories = setupDirectoriesByProjectId.get(setup.projectId) ?? []
     directories.push({ path: setup.path, hostId: setup.hostId })
     setupDirectoriesByProjectId.set(setup.projectId, directories)
   }
 
+  const iconRepoByProjectId = buildProjectIconRepos(eligibleRepos, (repo) =>
+    projectIdByRepo.get(repo)
+  )
   const options = projects
     .filter((project) => (readySetupCountsByProjectId.get(project.id) ?? 0) > 0)
     .map((project) => ({
@@ -163,6 +170,7 @@ export function buildNewWorkspaceProjectOptions(
       displayName: project.displayName,
       badgeColor: project.badgeColor,
       repo: representativeRepoByProjectId.get(project.id),
+      iconRepo: iconRepoByProjectId.get(project.id),
       detail: getProjectDetail(project, readySetupCountsByProjectId.get(project.id) ?? 0),
       detailSource: project.providerIdentity ? ('provider' as const) : ('generic' as const)
     }))

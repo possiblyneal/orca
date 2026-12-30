@@ -19,7 +19,8 @@ export function ProjectOptionMark({
   if (option.kind === 'project-group') {
     return <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" />
   }
-  return option.repo ? <RepoMark repo={option.repo} /> : <RepoBadgeMark color={option.badgeColor} />
+  const repo = option.iconRepo ?? option.repo
+  return repo ? <RepoMark repo={repo} /> : <RepoBadgeMark color={option.badgeColor} />
 }
 
 export function MatchedText({

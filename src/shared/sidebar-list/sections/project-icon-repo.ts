@@ -10,6 +10,24 @@ function iconRank({ repoIcon }: Repo): number {
   return repoIcon?.type !== 'image' || repoIcon.source === 'upload' ? 2 : 1
 }
 
+export function buildProjectIconRepos(
+  repos: readonly Repo[],
+  keyForRepo: (repo: Repo) => string | undefined
+): Map<string, Repo> {
+  const built = new Map<string, Repo>()
+  for (const repo of repos) {
+    const key = keyForRepo(repo)
+    if (key === undefined) {
+      continue
+    }
+    const current = built.get(key)
+    if (!current || iconRank(repo) > iconRank(current)) {
+      built.set(key, repo)
+    }
+  }
+  return built
+}
+
 /** The checkout whose icon a merged project header draws, filtered out or not (#47096); built in one pass on first call. */
 export function createProjectIconRepoLookup(
   repos: readonly Repo[],
@@ -17,22 +35,12 @@ export function createProjectIconRepoLookup(
   projectIndex: ProjectGroupingIndex | null
 ): (sectionKey: string) => Repo | undefined {
   let iconRepoByKey: Map<string, Repo> | null = null
-  const build = (): Map<string, Repo> => {
-    const built = new Map<string, Repo>()
-    for (const repo of repos) {
-      if (isRepoHiddenFromProjects(repo)) {
-        continue
-      }
-      const { key } = getProjectGroupingForRepo(repo.id, repoMap, projectIndex)
-      const current = built.get(key)
-      if (!current || iconRank(repo) > iconRank(current)) {
-        built.set(key, repo)
-      }
-    }
-    return built
-  }
   return (sectionKey) => {
-    iconRepoByKey ??= build()
+    iconRepoByKey ??= buildProjectIconRepos(repos, (repo) =>
+      isRepoHiddenFromProjects(repo)
+        ? undefined
+        : getProjectGroupingForRepo(repo.id, repoMap, projectIndex).key
+    )
     return iconRepoByKey.get(sectionKey)
   }
 }
